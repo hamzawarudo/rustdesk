@@ -1,0 +1,5 @@
+name: Test Caller
+on: workflow_dispatch
+jobs:
+  c:
+    uses: ./.github/workflows/test-callee.yml
