@@ -1,0 +1,11 @@
+name: Caller TP
+on: workflow_dispatch
+jobs:
+  tp:
+    uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
+    with:
+      upload-artifact: false
+      target: windows-2022
+      configuration: Release
+      platform: x64
+      target_version: Windows10
