@@ -1,0 +1,10 @@
+name: Caller Matrix Uses
+on: workflow_dispatch
+jobs:
+  m:
+    uses: ./.github/workflows/test-callee.yml
+    strategy:
+      fail-fast: false
+      matrix:
+        job:
+          - { target: windows-2022, platform: x64 }
