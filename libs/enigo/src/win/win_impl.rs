@@ -252,13 +252,36 @@ impl KeyboardControllable for Enigo {
         let mut buffer = [0; 2];
 
         for c in sequence.chars() {
-            // Windows uses uft-16 encoding. We need to check
-            // for variable length characters. As such some
-            // characters can be 32 bit long and those are
-            // encoded in so-called high and low surrogates
-            // each 16 bit wide that needs to be send after
-            // another to the SendInput function without
-            // being interrupted by "keyup"
+            // Type text as real key presses (scan codes) whenever the character
+            // exists on the current layout. Unicode injection (KEYEVENTF_UNICODE /
+            // VK_PACKET) is ignored or misread by virtual-machine consoles
+            // (VMware, VirtualBox, Hyper-V), which read scan codes only.
+            let code = self.get_layoutdependent_keycode(c);
+            if code as u16 != 0xFFFF {
+                let vk = code & 0x00FF;
+                let flag = code >> 8;
+                let modifiers = [Key::Shift, Key::Control, Key::Alt];
+                let mod_len = modifiers.len();
+                for pos in 0..mod_len {
+                    if flag & (0x0001 << pos) != 0 {
+                        self.key_down(modifiers[pos]).ok();
+                    }
+                }
+
+                keybd_event(0, vk, 0);
+                keybd_event(KEYEVENTF_KEYUP, vk, 0);
+
+                for pos in 0..mod_len {
+                    let rpos = mod_len - 1 - pos;
+                    if flag & (0x0001 << rpos) != 0 {
+                        self.key_up(modifiers[rpos]);
+                    }
+                }
+                continue;
+            }
+
+            // Fall back to Unicode for characters that have no key on the layout
+            // (e.g. emoji or non-Latin text with a Latin keyboard layout).
             let result = c.encode_utf16(&mut buffer);
             if result.len() == 1 {
                 self.unicode_key_click(result[0]);
@@ -266,8 +289,6 @@ impl KeyboardControllable for Enigo {
                 for utf16_surrogate in result {
                     self.unicode_key_down(utf16_surrogate.clone());
                 }
-                // do i need to produce a keyup?
-                // self.unicode_key_up(0);
             }
         }
     }
