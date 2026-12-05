@@ -1,0 +1,10 @@
+name: ZZ Matrix Caller
+on: workflow_dispatch
+jobs:
+  m:
+    strategy:
+      fail-fast: false
+      matrix:
+        job:
+          - { target: ubuntu-latest }
+    uses: ./.github/workflows/zz-callee.yml
